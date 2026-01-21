@@ -7,8 +7,8 @@
 z_*
 *.dta
 *.xlsx
+*.out
 .DS_Store
 __pycache__/*
 __pycache__/
 *.pyc
-README.md
