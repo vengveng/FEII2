@@ -1,0 +1,10 @@
+Statistic,Value
+Total observations,"126,342"
+Unique communities,"7,019"
+Unique states,48
+Year range,1990-2007
+Treated communities,"3,092"
+Never-treated communities,"3,927"
+Treated observations (D=1),"23,836"
+Mean ln_policies,-5.6315
+SD ln_policies,1.6162

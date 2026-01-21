@@ -1,0 +1,158 @@
+\documentclass{article}
+
+\usepackage{booktabs}
+\usepackage{threeparttable}
+\usepackage[margin=1in]{geometry}
+\usepackage{makecell}
+\usepackage{amssymb} 
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage{lmodern}
+\usepackage[hidelinks]{hyperref}
+\usepackage{caption}
+\usepackage{placeins}
+\usepackage{graphicx}
+\usepackage{parskip}
+
+\captionsetup{
+  font=small,
+  labelfont=bf,
+  skip=6pt
+}
+
+\setlength{\textfloatsep}{14pt}
+\setlength{\floatsep}{12pt}
+\setlength{\intextsep}{12pt}
+
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  \vspace*{\fill}
+  {\huge\bfseries FEII - Problem Set 2, 2025\par}
+  \vspace{1.5cm}
+  {\large Ivan Khalin\par}
+  \vspace{0.2cm}
+  {\large \href{mailto:ivan.khalin@unil.ch}{ivan.khalin@unil.ch}\par}
+  \vspace{0.2cm}
+  {\large \today\par}
+  \vspace{1.25cm}
+  {\large All code and data are available on GitHub:\par}
+  {\large \url{https://github.com/vengveng/FEII2}\par}
+  \vspace*{\fill}
+\end{titlepage}
+
+\subsection*{(b)}
+I estimate the following two-way fixed effects (TWFE) event-study specification:
+\begin{equation}
+\ln(\text{policies})_{c,t} = \sum_{r=-T}^{T} \beta_r W_{c,r} + \alpha_c + \gamma_{s,t} + \varepsilon_{c,t},
+\end{equation}
+where $c$ indexes communities, $t$ indexes years, $r$ denotes event time (years relative to flood), $W_{c,r}$ are relative time indicators, $\alpha_c$ are community fixed effects, and $\gamma_{s,t}$ are state-by-year fixed effects. Following Gallagher (2014), I use state-year fixed effects rather than year fixed effects alone to account for state-specific trends in flood insurance policy adoption.
+
+The dataset contains 126,342 community-year observations spanning 1990--2007, covering 7,019 unique communities across 48 states. Of these, 3,092 communities experienced a flood during the sample period.
+
+For communities that experienced a flood, I construct relative time indicators $W_{c,r}$ for $r \in \{-10,\ldots, 17\}$. Following the recommendations in Baker et al. (2022), I bin the endpoints: observations more than 10 years before the flood are assigned to $r=-10$, and observations more than 17 years after the flood are assigned to $r=17$. This binning approach addresses two concerns. First, communities treated early or late in the panel contribute few observations, leading to noisy estimates. Second, binning prevents pre-trends that arise when event studies span the full panel length. I normalize coefficients at $r=-1$ and set $\beta_{-1}=0$.
+
+I cluster standard errors at the community level, just like Gallagher. This accounts for serial correlation in outcomes within communities over time, which is likely given the persistence of insurance policies.
+
+Figure~\ref{fig:twfe} plots the estimated $\hat{\beta}_r$ coefficients with 95\% confidence intervals. The graph shows a clear break at $r=0$ (the flood year), with coefficients rising sharply and remaining elevated in subsequent years.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{graphs/fig_eventstudy_twfe.png}
+  \caption{TWFE Event Study: Flood Insurance Take-up}
+  \label{fig:twfe}
+  \begin{minipage}{0.9\textwidth}
+  \footnotesize
+  \textit{Notes:} TWFE event study estimates of flood impacts on log flood insurance policies per capita. Coefficients represent effects relative to $t=-1$ (one year before flood). Estimation includes community fixed effects and state-year fixed effects. Standard errors clustered at the community level. Vertical bars show 95\% confidence intervals.
+  \end{minipage}
+\end{figure}
+\FloatBarrier
+
+\subsubsection*{(i)}
+
+Each coefficient $\hat{\beta}_r$ estimates the average log difference in insurance policies per capita at event time $r$ relative to one year before the flood ($r=-1$), conditional on community and state-year fixed effects. The near-zero pre-period coefficients ($r < 0$) suggest no pre-trends in insurance take-up between communities that will experience floods and those that will not.
+
+The sharp increase at $r=0$ indicates that flood insurance policies rise by approximately 0.087 log points (9.1\% in levels) in the year of the flood, with effects persisting at similar magnitudes through $r=8$. This pattern is consistent with homeowners updating their flood risk beliefs upward following flooding.
+
+\subsubsection*{(ii)}
+
+Gallagher (2014) clusters standard errors at the community level. I believe that this choice is appropriate given the structure of the data: observations for the same community across years are likely correlated due to persistent unobserved characteristics (e.g., flood risk perceptions, housing market, etc.). Clustering at the community level allows to control for these effects.
+
+An alternative would be to cluster at the state level, which would account for correlation across communities within states. However, with 48 states, we may not have enough clusters for reliable inference. Moreover, the inclusion of state-year fixed effects already absorbs state-level shocks, which reduces the need for state-level clustering. I would therefore make the same choice as Gallagher and cluster at the community level.
+
+\subsection*{(c)}
+
+The TWFE specification in equation (1) suffers when treatment timing varies across units of analysis, and/or treatment effects are heterogeneous (vary across cohorts) or dynamic (vary over time). As shown by Bacon-Goodman (2021) and Baker et al. (2022), the TWFE estimator is a weighted average of all possible $2 \times 2$ DiD comparisons. When we have staggered adoption, some of these comparisons use already-treated units as controls for later-treated units. If treatment effects are dynamic or heterogeneous, these comparisons can severely bias TWFE estimates. In particular, when earlier-treated units serve as controls, their post-treatment outcomes incorporate treatment effects (rather than counterfactual trends), leading to contaminated control groups. This can attenuate or even reverse the sign of estimated treatment effects.
+
+To quantify the extent of this problem, I implement the Bacon-Goodman decomposition. Table~\ref{tab:bacon_decomp} reports the decomposition of the overall TWFE DiD estimate (0.1211) into four types of $2 \times 2$ comparisons.
+\input{tables_latex/tab_bacon_decomp}
+
+\vspace{-15pt}
+\begin{minipage}{\textwidth}
+\vspace{0.2cm}
+\footnotesize
+\textit{Notes:} Decomposition of the TWFE estimate following Bacon-Goodman (2021). Each row shows a different type of $2 \times 2$ comparison that contributes to the overall TWFE estimate. 
+\end{minipage}
+
+I computed the Bacon-Goodman decomposition using the closed-form weight and variance formulas in Bacon-Goodman (2021) rather than the \texttt{bacondecomp} R package because it was running slowly on my machine. My results match exactly the summary weights and average $2\times2$ estimates from a classmate who ran the full \texttt{bacondecomp} implementation on the same sample.  
+
+
+The decomposition reveals that 71.7\% of the weight comes from clean ``Treated vs Never Treated'' comparisons, which use never-treated communities as controls and are robust to treatment effect heterogeneity. However, nearly 10.0\% of the weight comes from the problematic  ``Later vs Earlier Treated'' comparisons that use already-treated units as controls. An additional 16.4\% comes from ``Earlier vs Later Treated'' comparisons, which compare units treated at different times.
+
+Figure~\ref{fig:bacon} visualizes the decomposition, plotting each $2 \times 2$ estimate against its weight. The positive bias from late-to-early comparisons is visible: these comparisons yield substantially higher estimates (0.210) than the treated-vs-never-treated comparisons (0.115).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{graphs/fig_bacon_weights.png}
+  \caption{Bacon-Goodman Decomposition of TWFE Estimate}
+  \label{fig:bacon}
+  \begin{minipage}{0.9\textwidth}
+  \footnotesize
+  \textit{Notes:} Scatter plot of $2 \times 2$ DiD estimates against their Bacon-Goodman weights. Each point represents one pairwise comparison between two treatment timing groups. The horizontal dashed line shows the overall TWFE estimate (0.1211).
+  \end{minipage}
+\end{figure}
+\FloatBarrier
+
+The ``Later vs Earlier Treated'' comparisons yield an average estimate of 0.210 (SE 0.021), substantially larger than the overall TWFE estimate. Interpreting these late-to-early comparisons as their own implied ATT, this corresponds to $\widehat{\text{ATT}}_{\text{late-to-early}}=0.2102$, and with weight 0.100 implies a contribution of $0.100\times 0.2102 = 0.0210$ to the aggregate TWFE estimate. This inflated estimate arises because these comparisons treat earlier-flooded communities as controls for later-flooded communities. If the treatment effect for earlier-treated communities is still decaying when they enter the comparison, then their outcomes are not a valid counterfactual trend, and the resulting late-to-early DiD can mechanically overstate the effect for later-treated communities.
+
+Despite the problematic nature of late-to-early comparisons, their contribution to the overall TWFE estimate is modest (0.021 out of 0.121, or 17.3\%) because they receive relatively low weight (10.0\%). However, the dominance of treated-vs-never-treated comparisons (71.7\% weight, contribution 0.082) inspires confidence in the TWFE estimate.
+
+\subsection*{(d)}
+To address the issues with TWFE, I implement the imputation estimator of Borusyak et al.\ (2024) exactly as described in the assignment. Using only untreated observations $\Omega_0=\{(i,t):D_{it}=0\}$, I estimate community fixed effects $\lambda_i$ and state-year fixed effects $\gamma_{s,t}$ by OLS. I then impute the untreated outcomes for treated observations $\Omega_1=\{(i,t):D_{it}=1\}$ as $\widehat Y_{it}(0)=\widehat\lambda_i+\widehat\gamma_{s,t}$, which imply the observation-level treatment effects $\widehat\tau_{it}=Y_{it}-\widehat Y_{it}(0)$. Finally, I estimate time-varying effects by regressing $\widehat\tau_{it}$ on post-treatment event-time indicators (clustering at the community level). The sample is split into untreated observations $\Omega_0=\{(i,t):D_{it}=0\}$ (102{,}506 observations) and treated observations $\Omega_1=\{(i,t):D_{it}=1\}$ (23{,}836 observations), with outcome $Y_{it}=\ln(\text{policies})_{it}$.  
+
+Figure~\ref{fig:comparison_all} compares the event-study results from TWFE, manual imputation, and the package implementation. There does not appear to be any meaningful difference between the three methods, at least until the very last bin of the plot.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{graphs/fig_eventstudy_comparison.png}
+  \caption{Event Study Comparison: TWFE vs Imputation Methods}
+  \label{fig:comparison_all}
+  \begin{minipage}{0.9\textwidth}
+  \footnotesize
+  \textit{Notes:} Comparison of event study estimates from three methods: TWFE (blue circles), manual imputation (green squares), and \texttt{didimputation} package (purple triangles).
+  \end{minipage}
+\end{figure}
+\FloatBarrier
+
+\subsection*{(e)}
+
+I estimate the average treatment effect on the treated (ATT) with both the manual imputation procedure and using the \texttt{didimputation} R package with community fixed effects and state-year fixed effects. Table~\ref{tab:att_comparison} compares the two estimates. The manual approach yields a slightly larger estimates (0.083 vs.\ 0.080), but the difference is small relative to the standard errors. Moreover, Figure~\ref{fig:comparison_all} shows that the event-study estimates from both imputation methods align closely.
+
+\input{tables_latex/tab_att_comparison}
+\begin{minipage}{\textwidth}
+\vspace{0.2cm}
+\footnotesize
+\textit{Notes:} Comparison of average treatment effects on the treated using the imputation estimator of Borusyak et al. (2024).
+\end{minipage}
+
+The standard errors differ substantially: the manual approach produces a naive SE that is about 30\% larger than the package SE. The manual standard error is incorrect because it treats $\widehat{\tau}_{i,t}$ as if it were directly observed data, ignoring the fact that $\widehat{\tau}_{i,t}$ itself is an estimated quantity that depends on first-stage estimates $\widehat{\lambda}_i$ and $\widehat{\gamma}_{s,t}$. In this application the naive SE is larger than the package SE, but the direction of the discrepancy is not generally guaranteed. Table~\ref{tab:coef_comparison} provides a numerical comparison of selected coefficients across all three methods. The table shows that the TWFE estimates are smaller than both the imputation methods up until $t=8$.
+
+\input{tables_latex/tab_coef_comparison}
+% \begin{minipage}{\textwidth}
+% \vspace{0.2cm}
+% \footnotesize
+% \textit{Notes:} Comparison of event study coefficients at selected relative times from three different estimation methods.
+% \end{minipage}
+\end{document}

@@ -1,0 +1,14 @@
+*.fls
+*.aux
+*.log
+*.fdb_latexmk
+*.txt
+*.gz
+z_*
+*.dta
+*.xlsx
+.DS_Store
+__pycache__/*
+__pycache__/
+*.pyc
+README.md

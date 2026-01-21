@@ -1,0 +1,20 @@
+\begin{table}[htbp]
+\centering
+\caption{Event Study Coefficients: Comparison Across Methods}
+\label{tab:coef_comparison}
+\begin{tabular}{cccc}
+\toprule
+Event Time & TWFE & Manual Imputation & \texttt{didimputation} \\
+\midrule
+$t=0$ & 0.0871 & 0.0953 & 0.0957 \\
+ & (0.0117) & (0.0142) & (0.0121) \\
+$t=1$ & 0.1095 & 0.1288 & 0.1252 \\
+ & (0.0146) & (0.0160) & (0.0146) \\
+$\vdots$ & $\vdots$ & $\vdots$ & $\vdots$ \\
+$t=8$ & 0.0789 & 0.0848 & 0.0843 \\
+ & (0.0378) & (0.0424) & (0.0289) \\
+$t=9$ & 0.0340 & 0.0268 & 0.0303 \\
+ & (0.0375) & (0.0441) & (0.0314) \\
+\bottomrule
+\end{tabular}
+\end{table}
